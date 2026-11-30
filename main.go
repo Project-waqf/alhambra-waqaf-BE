@@ -10,7 +10,7 @@ import (
 	"wakaf/config"
 	"wakaf/factory"
 	"wakaf/pkg/helper"
-	"wakaf/utils/database/mysql"
+	"wakaf/utils/database/postgres"
 	"wakaf/utils/database/redis"
 
 	"github.com/labstack/echo/v4/middleware"
@@ -21,12 +21,12 @@ import (
 
 func main() {
 	config := config.Getconfig()
-	db := mysql.InitDBmysql(config)
+	db := postgres.InitDBPostgres(config)
 	redis := redis.InitRedis(config)
 
 	var log = helper.Logger()
 	log.Info("Connecting Redis", zap.Any("PING", redis.Ping(context.Background())))
-	log.Info("Connecting MYSQL", zap.Any("Error", db.Error))
+	log.Info("Connecting Postgres", zap.Any("Error", db.Error))
 
 	helper.InitMigrate(db)
 
