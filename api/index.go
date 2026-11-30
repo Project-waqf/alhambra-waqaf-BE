@@ -42,7 +42,7 @@ func buildApp() *echo.Echo {
 		AllowMethods: []string{echo.GET, echo.POST, echo.PUT, echo.DELETE},
 	}))
 
-	factory.InitFactory(e, db, &redisClient, log)
+	factory.InitFactory(e, db, &redisClient, &log)
 
 	return e
 }
