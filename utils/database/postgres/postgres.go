@@ -41,7 +41,16 @@ func InitDBPostgres(config *config.AppConfig) *gorm.DB {
 		quoteDSNValue(sslmode),
 	)
 
-	db, err := gorm.Open(postgres.Open(connection), &gorm.Config{})
+	// PreferSimpleProtocol disables server-side prepared statement caching.
+	// This is required when connecting through Supabase's Supavisor pooler in
+	// transaction mode (port 6543): each query can be routed to a different
+	// physical backend connection, so a prepared statement created on one
+	// connection may not exist (or may collide with a stale one) on the next
+	// -- causing intermittent/non-deterministic query failures.
+	db, err := gorm.Open(postgres.New(postgres.Config{
+		DSN:                  connection,
+		PreferSimpleProtocol: true,
+	}), &gorm.Config{})
 	if err != nil {
 		log.Fatal("Error initialize connection Postgres: ", err)
 	}
