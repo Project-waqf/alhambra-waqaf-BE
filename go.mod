@@ -3,7 +3,6 @@ module wakaf
 go 1.19
 
 require (
-	github.com/codedius/imagekit-go v1.1.3
 	github.com/golang-jwt/jwt v3.2.2+incompatible
 	github.com/labstack/echo/v4 v4.9.1
 )
