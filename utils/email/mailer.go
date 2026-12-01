@@ -124,8 +124,12 @@ func New() (IMailer, error) {
 		}
 
 		// initialize mailer
+		// ServerName must be set whenever InsecureSkipVerify is false, or the
+		// TLS handshake is rejected outright with "either ServerName or
+		// InsecureSkipVerify must be specified" before it ever reaches the
+		// SMTP server.
 		ml.dl = gomail.NewDialer(ml.host, ml.port, ml.username, ml.password)
-		ml.dl.TLSConfig = &tls.Config{InsecureSkipVerify: skipVerify}
+		ml.dl.TLSConfig = &tls.Config{ServerName: ml.host, InsecureSkipVerify: skipVerify}
 	}
 
 	return ml, nil
