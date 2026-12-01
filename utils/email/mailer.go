@@ -3,6 +3,7 @@ package email
 import (
 	"bytes"
 	"crypto/tls"
+	"embed"
 	"errors"
 	"html/template"
 	"os"
@@ -10,6 +11,17 @@ import (
 
 	"gopkg.in/gomail.v2"
 )
+
+// templatesFS embeds the email templates directly into the compiled binary.
+// @vercel/go only bundles the Go source needed to build the function, not
+// arbitrary static files such as templates/*.html, so reading them from disk
+// at runtime fails with "no such file or directory" on Vercel even though
+// the file exists in the repo. Embedding removes that dependency on however
+// a given platform copies (or doesn't copy) static files into the deployed
+// artifact.
+//
+//go:embed templates
+var templatesFS embed.FS
 
 const (
 	SmtpApiCall       = "MAILER_SMTP_API_CALL"
@@ -50,7 +62,7 @@ func (m *Mailer) SendEmailMessage(subject string, data any, templateName string,
 	}
 
 	var buff bytes.Buffer
-	tmpl, err := template.New(templateName).ParseFiles(fileName)
+	tmpl, err := template.New(templateName).ParseFS(templatesFS, fileName)
 	if err != nil {
 		return err
 	}
