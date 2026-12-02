@@ -30,7 +30,10 @@ func Midtrans(input domain.PayWakaf) (*snap.Response, string, error) {
 	var s = snap.Client{}
 	s.New(os.Getenv("SERVER_KEY"), midtransEnv)
 	// Use to midtrans.Production if you want Production Environment (accept real transaction).
-	var orderId = "ORDER-" + (time.Now().Format("02-Jan-06 15:04")) + fmt.Sprintf("%f", rand.Float64())
+	// Midtrans only allows alphanumeric characters and - _ ~ . in order_id.
+	// The previous format ("02-Jan-06 15:04") included a space and a colon,
+	// both disallowed, so every payment attempt was rejected with 400.
+	var orderId = "ORDER-" + time.Now().Format("02-Jan-06-15-04-05") + "-" + fmt.Sprintf("%d", rand.Intn(1000000))
 
 	// 2. Initiate Snap request param
 	req := &snap.Request{
