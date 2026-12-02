@@ -11,6 +11,7 @@ import (
 //   - Virtual Account (BRI, BNI, Mandiri/echannel, Permata): Rp4.000/transaksi,
 //     belum termasuk PPN 11% -> Rp4.000 x 1.11 = Rp4.440.
 //   - GoPay: 2% per transaksi, PPN sudah termasuk di angka ini.
+//   - QRIS ("other_qris" di Snap enabled_payments): 0.7% per transaksi.
 //
 // Nilai ini HARUS sinkron dengan daftar merchant di frontend
 // (src/data/OptionMerchant.js), karena frontend hanya dipakai untuk
@@ -30,6 +31,7 @@ var merchantTaxTable = map[string]merchantTax{
 	"echannel":   {Amount: 4440, IsPercentage: false}, // Mandiri VA
 	"permata_va": {Amount: 4440, IsPercentage: false},
 	"gopay":      {Amount: 0.02, IsPercentage: true}, // sebelumnya salah ditulis 0.7%, padahal 0.7% adalah tarif QRIS
+	"other_qris": {Amount: 0.007, IsPercentage: true},
 }
 
 // CalculateTax menghitung ulang biaya transaksi di sisi server
