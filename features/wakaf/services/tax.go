@@ -5,13 +5,19 @@ import (
 	"math"
 )
 
-// Daftar tarif biaya transaksi per metode pembayaran Midtrans.
+// Daftar tarif biaya transaksi per metode pembayaran, disesuaikan
+// dengan harga resmi Midtrans per halaman https://midtrans.com/pricing
+// (dicek 2026-12-02):
+//   - Virtual Account (BRI, BNI, Mandiri/echannel, Permata): Rp4.000/transaksi,
+//     belum termasuk PPN 11% -> Rp4.000 x 1.11 = Rp4.440.
+//   - GoPay: 2% per transaksi, PPN sudah termasuk di angka ini.
+//
 // Nilai ini HARUS sinkron dengan daftar merchant di frontend
 // (src/data/OptionMerchant.js), karena frontend hanya dipakai untuk
 // menampilkan estimasi tax ke user, bukan sebagai sumber kebenaran.
 //
 // isPercentage=false -> Amount adalah nilai flat dalam Rupiah.
-// isPercentage=true  -> Amount adalah persentase (mis. 0.007 = 0.7%)
+// isPercentage=true  -> Amount adalah persentase (mis. 0.02 = 2%)
 // dari nilai wakaf (GrossAmount), dibulatkan ke bawah.
 type merchantTax struct {
 	Amount       float64
@@ -23,7 +29,7 @@ var merchantTaxTable = map[string]merchantTax{
 	"bni_va":     {Amount: 4440, IsPercentage: false},
 	"echannel":   {Amount: 4440, IsPercentage: false}, // Mandiri VA
 	"permata_va": {Amount: 4440, IsPercentage: false},
-	"gopay":      {Amount: 0.007, IsPercentage: true},
+	"gopay":      {Amount: 0.02, IsPercentage: true}, // sebelumnya salah ditulis 0.7%, padahal 0.7% adalah tarif QRIS
 }
 
 // CalculateTax menghitung ulang biaya transaksi di sisi server
