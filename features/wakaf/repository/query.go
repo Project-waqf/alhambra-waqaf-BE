@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 	"wakaf/features/asset/repository"
 	"wakaf/features/wakaf/domain"
@@ -113,22 +114,43 @@ func (wakaf *WakafRepo) GetAllWakaf(category string, page int, isUser bool, sort
 		}
 	}
 
-	if category != "" && isUser {
-		if err := wakaf.db.Model(&Wakaf{}).Where("status = ? AND category = ? AND due_date >= ? AND fund_target != collected", status, category, today).Count(&countOnline).Error; err != nil {
-			return []domain.Wakaf{}, 0, 0, 0, err
-		}
-	} else {
-		if err := wakaf.db.Model(&Wakaf{}).Where("status = ?", "online").Count(&countOnline).Error; err != nil {
-			return []domain.Wakaf{}, 0, 0, 0, err
-		}
-	}
+	// The three counts below are independent of each other and of the main
+	// query above, so run them concurrently instead of one after another.
+	// Each round trip to Supabase costs ~200-250ms (cross-region latency),
+	// and running them in sequence was adding up to ~1s on its own.
+	var wg sync.WaitGroup
+	var errOnline, errDraft, errArchive error
+	wg.Add(3)
 
-	if err := wakaf.db.Model(&Wakaf{}).Where("status = ?", "draft").Count(&countDraft).Error; err != nil {
-		return []domain.Wakaf{}, 0, 0, 0, err
-	}
+	go func() {
+		defer wg.Done()
+		if category != "" && isUser {
+			errOnline = wakaf.db.Model(&Wakaf{}).Where("status = ? AND category = ? AND due_date >= ? AND fund_target != collected", status, category, today).Count(&countOnline).Error
+		} else {
+			errOnline = wakaf.db.Model(&Wakaf{}).Where("status = ?", "online").Count(&countOnline).Error
+		}
+	}()
 
-	if err := wakaf.db.Model(&Wakaf{}).Where("status = ?", "archive").Count(&countArchive).Error; err != nil {
-		return []domain.Wakaf{}, 0, 0, 0, err
+	go func() {
+		defer wg.Done()
+		errDraft = wakaf.db.Model(&Wakaf{}).Where("status = ?", "draft").Count(&countDraft).Error
+	}()
+
+	go func() {
+		defer wg.Done()
+		errArchive = wakaf.db.Model(&Wakaf{}).Where("status = ?", "archive").Count(&countArchive).Error
+	}()
+
+	wg.Wait()
+
+	if errOnline != nil {
+		return []domain.Wakaf{}, 0, 0, 0, errOnline
+	}
+	if errDraft != nil {
+		return []domain.Wakaf{}, 0, 0, 0, errDraft
+	}
+	if errArchive != nil {
+		return []domain.Wakaf{}, 0, 0, 0, errArchive
 	}
 
 	if status != "" {

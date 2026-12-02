@@ -2,6 +2,7 @@ package repository
 
 import (
 	"strings"
+	"sync"
 	"wakaf/features/news/domain"
 
 	"gorm.io/gorm"
@@ -75,16 +76,35 @@ func (news *NewsRepository) GetAll(status string, page int, sort string) ([]doma
 		}
 	}
 
-	if err := news.db.Model(&News{}).Where("status = ?", "online").Count(&countOnline).Error; err != nil {
-		return []domain.News{}, 0, 0, 0, err
-	}
+	// Independent counts, run concurrently to avoid paying the
+	// cross-region round trip to Supabase three times in a row.
+	var wg sync.WaitGroup
+	var errOnline, errDraft, errArchive error
+	wg.Add(3)
 
-	if err := news.db.Model(&News{}).Where("status = ?", "draft").Count(&countDraft).Error; err != nil {
-		return []domain.News{}, 0, 0, 0, err
-	}
+	go func() {
+		defer wg.Done()
+		errOnline = news.db.Model(&News{}).Where("status = ?", "online").Count(&countOnline).Error
+	}()
+	go func() {
+		defer wg.Done()
+		errDraft = news.db.Model(&News{}).Where("status = ?", "draft").Count(&countDraft).Error
+	}()
+	go func() {
+		defer wg.Done()
+		errArchive = news.db.Model(&News{}).Where("status = ?", "archive").Count(&countArchive).Error
+	}()
 
-	if err := news.db.Model(&News{}).Where("status = ?", "archive").Count(&countArchive).Error; err != nil {
-		return []domain.News{}, 0, 0, 0, err
+	wg.Wait()
+
+	if errOnline != nil {
+		return []domain.News{}, 0, 0, 0, errOnline
+	}
+	if errDraft != nil {
+		return []domain.News{}, 0, 0, 0, errDraft
+	}
+	if errArchive != nil {
+		return []domain.News{}, 0, 0, 0, errArchive
 	}
 
 	return ToDomainGetAll(res), int(countOnline), int(countDraft), int(countArchive), nil
