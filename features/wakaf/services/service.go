@@ -121,6 +121,16 @@ func (wakaf *WakafService) PayWakaf(input domain.PayWakaf) (domain.PayWakaf, err
 		input.GrossAmount = resWakaf.FundTarget - resWakaf.Collected
 	}
 
+	// Tax tidak boleh dipercaya dari client (bisa dimanipulasi lewat request
+	// langsung ke endpoint ini). Hitung ulang di server berdasarkan merchant
+	// dan GrossAmount final, lalu timpa nilai dari client.
+	tax, err := CalculateTax(input.Payment.Merchant, input.GrossAmount)
+	if err != nil {
+		logger.Info("Failed calculate tax", zap.Error(err))
+		return domain.PayWakaf{}, err
+	}
+	input.Payment.Tax = tax
+
 	snapResp, orderId, err := paymentgateway.Midtrans(input)
 	if err != nil {
 		logger.Info("Failed payment gateway", zap.Error(err))
