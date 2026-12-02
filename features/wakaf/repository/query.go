@@ -51,7 +51,7 @@ func (wakaf *WakafRepo) GetAllWakaf(category string, page int, isUser bool, sort
 	if category != "" {
 		if page != 0 {
 			if isUser {
-				if err := wakaf.db.Raw("SELECT * FROM wakafs WHERE due_date >= NOW() AND collected != fund_target AND status = ? AND category = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT ?, 9", status, category, offset).Find(&res).Error; err != nil {
+				if err := wakaf.db.Raw("SELECT * FROM wakafs WHERE due_date >= NOW() AND collected != fund_target AND status = ? AND category = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 9 OFFSET ?", status, category, offset).Find(&res).Error; err != nil {
 					return []domain.Wakaf{}, 0, 0, 0, err
 				}
 			} else {
@@ -90,11 +90,11 @@ func (wakaf *WakafRepo) GetAllWakaf(category string, page int, isUser bool, sort
 	} else {
 		if page != 0 {
 			if isUser {
-				if err := wakaf.db.Raw("SELECT * FROM wakafs WHERE due_date >= NOW() AND deleted_at IS NULL ORDER BY RAND() DESC LIMIT ?, 9", offset).Find(&res).Error; err != nil {
+				if err := wakaf.db.Raw("SELECT * FROM wakafs WHERE due_date >= NOW() AND deleted_at IS NULL ORDER BY RANDOM() LIMIT 9 OFFSET ?", offset).Find(&res).Error; err != nil {
 					return []domain.Wakaf{}, 0, 0, 0, err
 				}
 			} else {
-				query := "SELECT * FROM wakafs WHERE status = ? AND deleted_at IS NULL ORDER BY created_at " + sort + "  LIMIT ?, 9"
+				query := "SELECT * FROM wakafs WHERE status = ? AND deleted_at IS NULL ORDER BY created_at " + sort + " LIMIT 9 OFFSET ?"
 				if err := wakaf.db.Raw(query, status, offset).Find(&res).Error; err != nil {
 					return []domain.Wakaf{}, 0, 0, 0, err
 				}
@@ -229,7 +229,7 @@ func (wk *WakafRepo) Search(input string) ([]domain.Wakaf, int, int, int, error)
 			return []domain.Wakaf{}, 0, 0, 0, err
 		}
 	} else {
-		if err := wk.db.Exec("SELECT * FROM wakafs WHERE status = online AND collected < fund_target AND due_date >= NOW() AND deleted_at IS NULL ORDER BY created_at desc").Find(&res).Error; err != nil {
+		if err := wk.db.Exec("SELECT * FROM wakafs WHERE status = 'online' AND collected < fund_target AND due_date >= NOW() AND deleted_at IS NULL ORDER BY created_at desc").Find(&res).Error; err != nil {
 			return []domain.Wakaf{}, 0, 0, 0, err
 		}
 	}
