@@ -41,6 +41,8 @@ type CallbackMidtrans struct {
 	OrderId           string `json:"order_id"`
 	GrossAmount       string `json:"gross_amount"`
 	FraudStatus       string `json:"fraud_status"`
+	StatusCode        string `json:"status_code"`
+	SignatureKey      string `json:"signature_key"`
 }
 
 func ToDomainAdd(input WakafRequest) domain.Wakaf {

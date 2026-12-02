@@ -1,8 +1,11 @@
 package delivery
 
 import (
+	"crypto/sha512"
+	"encoding/hex"
 	"fmt"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"wakaf/config"
@@ -254,6 +257,20 @@ func (wakaf *WakafDelivery) PaymentCallback() echo.HandlerFunc {
 		}
 
 		fmt.Println("[DEBUG] Data Callback", input)
+
+		// Verifikasi signature supaya endpoint ini tidak bisa dipanggil
+		// sembarang orang untuk memalsukan status pembayaran (misal
+		// langsung POST transaction_status=settlement tanpa benar-benar
+		// bayar). Formula sesuai dokumentasi Midtrans:
+		// SHA512(order_id + status_code + gross_amount + ServerKey)
+		serverKey := os.Getenv("SERVER_KEY")
+		rawSignature := input.OrderId + input.StatusCode + input.GrossAmount + serverKey
+		hash := sha512.Sum512([]byte(rawSignature))
+		expectedSignature := hex.EncodeToString(hash[:])
+		if serverKey == "" || input.SignatureKey == "" || input.SignatureKey != expectedSignature {
+			logger.Error("Invalid signature key on payment callback", zap.Any("Order Id", input.OrderId))
+			return c.JSON(http.StatusUnauthorized, helper.Failed("Invalid signature"))
+		}
 
 		// Fraud Check
 		if input.FraudStatus == "deny" || input.FraudStatus == "challenge" {
