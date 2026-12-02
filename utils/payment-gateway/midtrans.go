@@ -17,10 +17,13 @@ import (
 func Midtrans(input domain.PayWakaf) (*snap.Response, string, error) {
 	environment := os.Getenv("MIDTRANS_ENV")
 	var midtransEnv midtrans.EnvironmentType
+	// midtrans-go's EnvironmentType constants are Sandbox=1, Production=2
+	// (not 0/1), so MIDTRANS_ENV=1 must map to midtrans.Production, not to
+	// the raw value 1 (which is actually Sandbox).
 	if environment == "1" {
-		midtransEnv = 1
+		midtransEnv = midtrans.Production
 	} else {
-		midtransEnv = 2
+		midtransEnv = midtrans.Sandbox
 	}
 
 	// 1. Initiate Snap client
