@@ -44,6 +44,39 @@ func buildApp() *echo.Echo {
 
 	factory.InitFactory(e, db, &redisClient, &log)
 
+	// Health/keep-alive endpoint. Supabase pauses a free-tier project after
+	// 7 days with no database activity, so a periodic hit here (see the
+	// "crons" entry in vercel.json) runs a trivial query to keep the
+	// project counted as active, well within that window.
+	e.GET("/health", func(c echo.Context) error {
+		sqlDB, err := db.DB()
+		if err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{
+				"status": "error",
+				"error":  err.Error(),
+			})
+		}
+
+		if err := sqlDB.Ping(); err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{
+				"status": "error",
+				"error":  err.Error(),
+			})
+		}
+
+		var result int
+		if err := db.Raw("SELECT 1").Scan(&result).Error; err != nil {
+			return c.JSON(http.StatusInternalServerError, echo.Map{
+				"status": "error",
+				"error":  err.Error(),
+			})
+		}
+
+		return c.JSON(http.StatusOK, echo.Map{
+			"status": "ok",
+		})
+	})
+
 	return e
 }
 
